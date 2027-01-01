@@ -19,14 +19,14 @@ const outfit = Outfit({
 export const metadata: Metadata = {
   title: "Unprompted — speaking practice",
   description:
-    "Spin a thoughtful topic and speak — Off the Cuff or Deep Research practice for thinking on your feet.",
+    "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
   icons: {
     icon: "/favicon.svg",
   },
   openGraph: {
     title: "Unprompted — speaking practice",
     description:
-      "Spin a thoughtful topic and speak — Off the Cuff or Deep Research practice for thinking on your feet.",
+      "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
     url: "https://unprompted.cool/",
     siteName: "Unprompted",
     type: "website",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Unprompted — speaking practice",
     description:
-      "Spin a thoughtful topic and speak — Off the Cuff or Deep Research practice for thinking on your feet.",
+      "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
   },
 };
 

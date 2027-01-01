@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, useId } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback, useId } from "react";
 import { createPortal } from "react-dom";
-
-// Types & Data Structures
-interface Niche {
-  id: string;
-  label: string;
-  emoji: string;
-  topics: string[];
-}
+import ManageSections from "./ManageSections";
+import {
+  ALL_ID,
+  DEEP_RESEARCH_ID,
+  DEFAULT_SECTIONS,
+  getTopics,
+  loadSections,
+  saveSections,
+  type Section,
+} from "./sections";
 
 interface Mode {
   id: string;
@@ -18,302 +20,25 @@ interface Mode {
   blurb: string;
 }
 
-const NICHES: Niche[] = [
+const MODES: Mode[] = [
   {
     id: "general",
     label: "General",
-    emoji: "✦",
-    topics: [
-      "Nostalgia",
-      "Comfort Zone",
-      "Muscle Memory",
-      "Commute",
-      "Spam Call",
-      "Voicemail",
-      "Doorbell",
-      "Hand-Me-Down",
-      "Bookshelf",
-      "Junk Drawer",
-      "Brainrot",
-      "Mirrors",
-      "Waiting Room",
-      "Autocorrect",
-      "Group Chat",
-      "Leftovers",
-      "Traffic Light",
-    ],
-  },
-  {
-    id: "deep-research",
-    label: "Deep Research",
-    emoji: "🔎",
-    topics: [
-      "The Ben Franklin effect",
-      "The illusion of transparency",
-      "Affective forecasting (impact bias)",
-      "The focusing illusion",
-      "The end-of-history illusion",
-      "Ironic process theory",
-      "Affect labeling",
-      "Schelling points",
-      "Tit-for-tat (and why nice strategies win)",
-      "The war of attrition",
-      "Costly signaling",
-      "The volunteer's dilemma",
-      "The stag hunt",
-      "The ostrich effect",
-      "The house money effect",
-      "The compromise effect",
-      "The denomination effect",
-      "The prosecutor's fallacy",
-      "Simpson's paradox",
-      "Berkson's paradox",
-      "The law of small numbers",
-      "The false positive paradox",
-      "The Lindy effect",
-    ],
-  },
-  {
-    id: "personal-finance",
-    label: "Personal finance",
-    emoji: "💰",
-    topics: [
-      "Emergency fund",
-      "Compound interest",
-      "Lifestyle creep",
-      "Sunk cost",
-      "Opportunity cost",
-      "Net worth",
-      "Cash flow",
-      "High-interest debt",
-      "Rainy day",
-      "Diversification",
-      "Dollar-cost averaging",
-      "Liquidity",
-      "Burn rate",
-      "Safety net",
-      "Credit score",
-      "Time value of money",
-      "Risk tolerance",
-      "Idle cash",
-      "Subscription trap",
-      "Financial runway",
-      "Delayed gratification",
-    ],
-  },
-  {
-    id: "entrepreneurship",
-    label: "Entrepreneurship",
-    emoji: "🚀",
-    topics: [
-      "Skin in the game",
-      "First customer",
-      "Cash is oxygen",
-      "Founder mode",
-      "Saying no",
-      "Distribution",
-      "Unit economics",
-      "Moat",
-      "Bootstrapping",
-      "Product-market fit",
-      "Reputation capital",
-      "Sweat equity",
-      "Hustle vs leverage",
-      "Solo founder",
-      "Building in public",
-      "Fail fast",
-      "Customer obsession",
-      "Pivoting",
-      "Trust as currency",
-      "Overnight success myth",
-      "Side hustle ceiling",
-      "Ship imperfect",
-    ],
-  },
-  {
-    id: "startups",
-    label: "Startups",
-    emoji: "🌱",
-    topics: [
-      "Minimum viable product",
-      "Runway",
-      "Seed round",
-      "Growth hacking",
-      "Churn",
-      "Network effects",
-      "Burn rate",
-      "Traction",
-      "Pivot",
-      "Founder-market fit",
-      "Beachhead market",
-      "Viral loop",
-      "Demo day",
-      "Product debt",
-      "Early adopters",
-      "Scaling prematurely",
-      "Acqui-hire",
-      "Moonshot",
-      "Zero to one",
-    ],
-  },
-  {
-    id: "tech-ai",
-    label: "Tech / AI",
-    emoji: "🤖",
-    topics: [
-      "Black box",
-      "Training data",
-      "Prompt engineering",
-      "Hallucination",
-      "Model drift",
-      "Latency",
-      "API call",
-      "Open source",
-      "Fine-tuning",
-      "Context window",
-      "Automation bias",
-      "Data moat",
-      "Edge case",
-      "Tech debt",
-      "Single point of failure",
-      "Cloud vs local",
-      "Inference cost",
-      "Synthetic data",
-      "Feedback loop",
-      "Zero-shot",
-      "Attention mechanism",
-      "Agentic workflow",
-    ],
-  },
-  {
-    id: "fitness",
-    label: "Fitness",
-    emoji: "💪",
-    topics:
-      "Progressive overload.Rest day.Muscle memory.Form over ego.Plateau.Warm-up.Consistency beats intensity.Deload week.Range of motion.Recovery debt.Personal record.Body composition.Cardio base.Mobility.Soreness as signal.Showing up.Breathing under load.Mind-muscle connection.Volume vs intensity.Habit stacking.Gym intimidation.Maintenance phase.Functional strength.Sleep as training.Accountability partner.Beginner gains.Long-term athlete".split(
-        "."
-      ),
-  },
-  {
-    id: "nutrition",
-    label: "Nutrition",
-    emoji: "🥗",
-    topics: [
-      "Empty calories",
-      "Protein",
-      "Hydration",
-      "Meal prep",
-      "Craving vs hunger",
-      "Micronutrients",
-      "Fiber",
-      "Blood sugar spike",
-      "Mindful eating",
-      "Whole foods",
-      "Gut health",
-      "Cheat meals",
-      "Emotional eating",
-      "Sustainable deficit",
-      "Breakfast ritual",
-      "Late-night snack",
-      "Ultra-processed",
-      "Eating enough",
-      "Color on the plate",
-      "Social eating",
-      "Meal timing",
-      "Supplements",
-      "Home cooking",
-      "Energy availability",
-    ],
-  },
-  {
-    id: "productivity",
-    label: "Productivity",
-    emoji: "⚡",
-    topics: [
-      "Deep work",
-      "Context switching",
-      "Inbox zero",
-      "Time boxing",
-      "Parkinson's law",
-      "Two-minute rule",
-      "Batching",
-      "Energy management",
-      "Done is better",
-      "Open loops",
-      "Focus mode",
-      "Meeting tax",
-      "Single-tasking",
-      "Morning pages",
-      "Shutdown ritual",
-      "Second brain",
-      "Procrastination",
-      "Friction removal",
-      "Attention residue",
-      "Protected hours",
-      "Output over hours",
-      "Distraction diet",
-    ],
-  },
-  {
-    id: "history",
-    label: "History",
-    emoji: "📜",
-    topics:
-      "Fall of the Berlin Wall.Moon landing.Invention of the printing press.Signing of the Magna Carta.Storming of the Bastille.First Olympic Games.Discovery of penicillin.Wright brothers' first flight.Fall of Constantinople.Boston Tea Party.March on Washington.Opening of the Silk Road.Chernobyl disaster.Completion of the Great Wall.Treaty of Versailles.First photograph.Suez Canal opening.Abolition of slavery in Britain.Launch of Sputnik.Renaissance in Florence.Stock market crash of 1929.Nelson Mandela's release.Building of the pyramids.First women's suffrage victory.Atomic bomb on Hiroshima.Voyages of Zheng He.Fall of the Roman Empire.Invention of the internet".split(
-        "."
-      ),
-  },
-  {
-    id: "literature",
-    label: "Literature",
-    emoji: "📚",
-    topics: [
-      "1984",
-      "Moby-Dick",
-      "Pride and Prejudice",
-      "One Hundred Years of Solitude",
-      "The Great Gatsby",
-      "Crime and Punishment",
-      "To Kill a Mockingbird",
-      "Brave New World",
-      "The Odyssey",
-      "Frankenstein",
-      "Don Quixote",
-      "Beloved",
-      "The Catcher in the Rye",
-      "War and Peace",
-      "Slaughterhouse-Five",
-      "Ernest Hemingway",
-      "Franz Kafka",
-      "Fyodor Dostoevsky",
-      "Edgar Allan Poe",
-      "James Joyce",
-      "Emily Dickinson",
-      "Mark Twain",
-    ],
-  },
-];
-
-const MODES: Mode[] = [
-  {
-    id: "off-the-cuff",
-    label: "Off the cuff",
     emoji: "🧠",
     blurb: "Minimal prep. Try to think quick on your feet.",
   },
   {
-    id: "deep-research",
-    label: "Deep research",
-    emoji: "🔍",
-    blurb:
-      "Spin a topic, set a research timer, then start the speech timer whenever you're ready.",
+    id: "manage",
+    label: "Manage",
+    emoji: "🗂️",
+    blurb: "Add or remove sections and topics to make the spin your own.",
   },
 ];
 
-const DEEP_RESEARCH_ID = "deep-research";
-const NON_RESEARCH_NICHES = NICHES.filter((n) => n.id !== DEEP_RESEARCH_ID);
-const DEEP_RESEARCH_NICHE =
-  NICHES.find((n) => n.id === DEEP_RESEARCH_ID) || NICHES[0];
+const DEEP_RESEARCH_BLURB =
+  "Spin a topic, set a research timer, then start the speech timer whenever you're ready.";
+
+const ALL_OPTION = { id: ALL_ID, label: "All", emoji: "🎲" };
 
 const SPEECH_STAGES = ["What?", "So what?", "Now what?"];
 const TOTAL_SPIN_MS = 4800;
@@ -459,14 +184,16 @@ function easeOutCubic(t: number): number {
   return 1 - Math.pow(1 - t, 3);
 }
 
-function calcSpin(currentIdx: number, total: number, rand = Math.random) {
-  const extraCycles = 3 + Math.floor(rand() * 3);
-  const offset = total > 1 ? 1 + Math.floor(rand() * (total - 1)) : 0;
-  const totalSteps = extraCycles * total + offset;
-  return {
-    totalSteps,
-    landIndex: (currentIdx + totalSteps) % total,
-  };
+// The topics a spin flashes through, in order; the last one is where it lands.
+function buildReel(topics: string[], current: string): string[] {
+  const others = topics.filter((t) => t !== current);
+  const pool = others.length > 0 ? others : [...topics];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const steps = 70 + Math.floor(Math.random() * 40);
+  return Array.from({ length: steps }, (_, i) => pool[i % pool.length]);
 }
 
 function getSpeechStageIndex(remaining: number, total: number, isDone: boolean): number {
@@ -550,14 +277,17 @@ function ModeSwitcher({
 }
 
 function NicheSelect({
+  sections,
   value,
   onChange,
   disabled,
 }: {
+  sections: Section[];
   value: string;
   onChange: (val: string) => void;
   disabled: boolean;
 }) {
+  const options = [ALL_OPTION, ...sections];
   const [isOpen, setIsOpen] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -567,9 +297,9 @@ function NicheSelect({
 
   const selectedIdx = Math.max(
     0,
-    NON_RESEARCH_NICHES.findIndex((n) => n.id === value)
+    options.findIndex((n) => n.id === value)
   );
-  const currentNiche = NON_RESEARCH_NICHES[selectedIdx] || NON_RESEARCH_NICHES[0];
+  const currentNiche = options[selectedIdx];
 
   const closeMenu = (refocus = false) => {
     setIsOpen(false);
@@ -577,7 +307,7 @@ function NicheSelect({
   };
 
   const selectOption = (idx: number) => {
-    onChange(NON_RESEARCH_NICHES[idx].id);
+    onChange(options[idx].id);
     closeMenu(true);
   };
 
@@ -639,19 +369,19 @@ function NicheSelect({
           id={listboxId}
           className="niche-menu"
           role="listbox"
-          aria-label="Topic niche"
+          aria-label="Topic section"
           onKeyDown={(e) => {
             switch (e.key) {
               case "ArrowDown":
                 e.preventDefault();
-                setHighlightIdx((idx) => (idx + 1) % NON_RESEARCH_NICHES.length);
+                setHighlightIdx((idx) => (idx + 1) % options.length);
                 break;
               case "ArrowUp":
                 e.preventDefault();
                 setHighlightIdx(
                   (idx) =>
-                    (idx - 1 + NON_RESEARCH_NICHES.length) %
-                    NON_RESEARCH_NICHES.length
+                    (idx - 1 + options.length) %
+                    options.length
                 );
                 break;
               case "Home":
@@ -660,7 +390,7 @@ function NicheSelect({
                 break;
               case "End":
                 e.preventDefault();
-                setHighlightIdx(NON_RESEARCH_NICHES.length - 1);
+                setHighlightIdx(options.length - 1);
                 break;
               case "Enter":
               case " ":
@@ -677,7 +407,7 @@ function NicheSelect({
             }
           }}
         >
-          {NON_RESEARCH_NICHES.map((niche, idx) => {
+          {options.map((niche, idx) => {
             const isSelected = niche.id === value;
             return (
               <div
@@ -927,8 +657,9 @@ function SettingsModal({
 
 // Main Page Component
 export default function UnpromptedApp() {
-  const [mode, setMode] = useState<string>("off-the-cuff");
-  const [nicheId, setNicheId] = useState<string>("general");
+  const [mode, setMode] = useState<string>("general");
+  const [sections, setSections] = useState<Section[]>(DEFAULT_SECTIONS);
+  const [nicheId, setNicheId] = useState<string>(ALL_ID);
 
   const [speechDuration, setSpeechDuration] = useState<number>(60);
   const [researchDuration, setResearchDuration] = useState<number>(600);
@@ -936,11 +667,11 @@ export default function UnpromptedApp() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
 
   // Topics
-  const activeNiche = mode === "deep-research" ? DEEP_RESEARCH_NICHE : (NICHES.find((n) => n.id === nicheId) || NICHES[0]);
-  const topicList = activeNiche.topics;
+  const isDeepResearch = nicheId === DEEP_RESEARCH_ID;
+  const topicList = useMemo(() => getTopics(sections, nicheId), [sections, nicheId]);
 
-  const [currentTopic, setCurrentTopic] = useState<string>(() => topicList[0] || "Nostalgia");
-  const [landedTopic, setLandedTopic] = useState<string | null>(() => topicList[0] || "Nostalgia");
+  const [currentTopic, setCurrentTopic] = useState<string>(topicList[0]);
+  const [landedTopic, setLandedTopic] = useState<string | null>(topicList[0]);
   const [isSpinning, setIsSpinning] = useState<boolean>(false);
   const [tickKey, setTickKey] = useState<number>(0);
 
@@ -951,13 +682,17 @@ export default function UnpromptedApp() {
   const animationFrameRef = useRef<number | null>(null);
   const timeoutRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<number | null>(null);
-  const currentTopicIndexRef = useRef<number>(0);
-  const topicListRef = useRef<string[]>(topicList);
-  topicListRef.current = topicList;
   const overlayActionButtonRef = useRef<HTMLButtonElement>(null);
 
   // Local storage restoration
   useEffect(() => {
+    const savedSections = loadSections();
+    if (savedSections) {
+      setSections(savedSections);
+      const firstTopic = getTopics(savedSections, ALL_ID)[0];
+      setCurrentTopic(firstTopic ?? "");
+      setLandedTopic(firstTopic ?? null);
+    }
     try {
       const savedSpeech = localStorage.getItem("unprompted:speech");
       if (savedSpeech !== null) {
@@ -1022,32 +757,37 @@ export default function UnpromptedApp() {
     };
   }, [stopTimer]);
 
-  // Pick initial random topic
+  // Show a random topic, or none when the list is empty
   const pickNewRandomTopic = (topics: string[]) => {
     const randomTopic = topics[Math.floor(Math.random() * topics.length)];
-    const idx = Math.max(0, topics.indexOf(randomTopic));
-    currentTopicIndexRef.current = idx;
-    setCurrentTopic(randomTopic);
-    setLandedTopic(randomTopic);
+    setCurrentTopic(randomTopic ?? "");
+    setLandedTopic(randomTopic ?? null);
   };
 
   const handleNicheChange = (newNicheId: string) => {
     if (isSpinning || timerState !== "idle") return;
     setNicheId(newNicheId);
-    const targetNiche = NICHES.find((n) => n.id === newNicheId) || NICHES[0];
-    pickNewRandomTopic(targetNiche.topics);
+    pickNewRandomTopic(getTopics(sections, newNicheId));
   };
 
   const handleModeChange = (newModeId: string) => {
     if (isSpinning || timerState !== "idle" || newModeId === mode) return;
     setMode(newModeId);
-    const targetNiche = newModeId === "deep-research" ? DEEP_RESEARCH_NICHE : (NICHES.find((n) => n.id === nicheId) || NICHES[0]);
-    pickNewRandomTopic(targetNiche.topics);
+  };
+
+  const handleSectionsChange = (next: Section[]) => {
+    setSections(next);
+    saveSections(next);
+    // Fall back to All if the selected section was just removed
+    const nextNicheId = next.some((n) => n.id === nicheId) ? nicheId : ALL_ID;
+    setNicheId(nextNicheId);
+    const nextTopics = getTopics(next, nextNicheId);
+    if (!nextTopics.includes(currentTopic)) pickNewRandomTopic(nextTopics);
   };
 
   // Spinning logic
   const handleSpin = useCallback(() => {
-    if (isSpinning || timerState !== "idle") return;
+    if (isSpinning || timerState !== "idle" || topicList.length === 0) return;
     initAudioOnUserGesture();
     setIsSpinning(true);
     setLandedTopic(null);
@@ -1061,10 +801,8 @@ export default function UnpromptedApp() {
       timeoutRef.current = null;
     }
 
-    const currentTopics = topicListRef.current;
-    const totalCount = currentTopics.length;
-    const startIndex = currentTopicIndexRef.current % totalCount;
-    const { totalSteps, landIndex } = calcSpin(startIndex, totalCount);
+    const reel = buildReel(topicList, currentTopic);
+    const landingTopic = reel[reel.length - 1];
 
     const startTime = performance.now();
     let lastStep = -1;
@@ -1081,9 +819,8 @@ export default function UnpromptedApp() {
         window.clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
       }
-      currentTopicIndexRef.current = landIndex;
-      setCurrentTopic(currentTopics[landIndex]);
-      setLandedTopic(currentTopics[landIndex]);
+      setCurrentTopic(landingTopic);
+      setLandedTopic(landingTopic);
       setIsSpinning(false);
       playChime();
     };
@@ -1091,12 +828,10 @@ export default function UnpromptedApp() {
     const stepFrame = (time: number) => {
       const progress = Math.min(1, (time - startTime) / TOTAL_SPIN_MS);
       const eased = easeOutCubic(progress);
-      const currentStep = Math.min(totalSteps, Math.floor(eased * totalSteps));
+      const currentStep = Math.min(reel.length - 1, Math.floor(eased * reel.length));
 
       if (currentStep !== lastStep) {
-        const activeIdx = (startIndex + currentStep) % totalCount;
-        currentTopicIndexRef.current = activeIdx;
-        setCurrentTopic(currentTopics[activeIdx]);
+        setCurrentTopic(reel[currentStep]);
         setTickKey((k) => k + 1);
         playTick(1 - progress * 0.6);
         lastStep = currentStep;
@@ -1111,7 +846,7 @@ export default function UnpromptedApp() {
 
     animationFrameRef.current = window.requestAnimationFrame(stepFrame);
     timeoutRef.current = window.setTimeout(finishSpin, TOTAL_SPIN_MS + 300);
-  }, [isSpinning, timerState]);
+  }, [isSpinning, timerState, topicList, currentTopic]);
 
   // Timer countdown
   const startTimerCountdown = useCallback(
@@ -1142,7 +877,7 @@ export default function UnpromptedApp() {
   const handleStartTimer = () => {
     if (!landedTopic || isSpinning || timerState !== "idle") return;
     initAudioOnUserGesture();
-    if (mode === "deep-research") {
+    if (isDeepResearch) {
       setTimerState("research");
       startTimerCountdown(researchDuration, () => {
         stopTimer();
@@ -1199,7 +934,7 @@ export default function UnpromptedApp() {
       : 0;
 
   const currentSpeechStage = getSpeechStageIndex(timeRemaining, speechDuration, timerState === "done");
-  const isOffTheCuffSpeechArc = mode === "off-the-cuff" && isSpeechOrDone;
+  const showSpeechArc = !isDeepResearch && isSpeechOrDone;
 
   const dialogAriaLabel = isResearchMode
     ? "Research timer"
@@ -1215,8 +950,18 @@ export default function UnpromptedApp() {
     ? "Time."
     : "Speak.";
 
+  // On All, say where the topic came from (a topic can be in more than one section)
+  const topicSource =
+    nicheId === ALL_ID && landedTopic
+      ? sections
+          .filter((n) => n.topics.includes(landedTopic))
+          .map((n) => n.label)
+          .join(" & ")
+      : "";
+  const topicHeading = topicSource ? `Your topic from ${topicSource}` : "Your topic";
+
   const secondaryActionLabel =
-    mode === "deep-research"
+    isDeepResearch
       ? `Start ${formatDurationText(researchDuration)} research`
       : `Start ${formatDurationText(speechDuration)} timer`;
 
@@ -1262,10 +1007,13 @@ export default function UnpromptedApp() {
               disabled={isControlsDisabled}
             />
             <p className="mode-blurb">
-              {MODES.find((m) => m.id === mode)?.blurb}
+              {mode === "general" && isDeepResearch
+                ? DEEP_RESEARCH_BLURB
+                : MODES.find((m) => m.id === mode)?.blurb}
             </p>
-            {mode === "off-the-cuff" && (
+            {mode === "general" && (
               <NicheSelect
+                sections={sections}
                 value={nicheId}
                 onChange={handleNicheChange}
                 disabled={isControlsDisabled}
@@ -1273,59 +1021,65 @@ export default function UnpromptedApp() {
             )}
           </div>
 
-          <section
-            className={`reel ${isSpinning ? "is-spinning" : ""} ${
-              landedTopic ? "is-landed" : ""
-            }`}
-          >
-            <p className="reel-eyebrow">
-              {isSpinning ? "Drawing…" : landedTopic ? "YOUR TOPIC" : "Ready"}
-            </p>
-            <p className="reel-phrase" key={tickKey}>
-              {currentTopic}
-            </p>
-          </section>
+          {mode === "manage" ? (
+            <ManageSections sections={sections} onChange={handleSectionsChange} />
+          ) : (
+            <section
+              className={`reel ${isSpinning ? "is-spinning" : ""} ${
+                landedTopic ? "is-landed" : ""
+              }`}
+            >
+              <p className="reel-eyebrow">
+                {isSpinning ? "Drawing…" : landedTopic ? topicHeading : "No topics yet"}
+              </p>
+              <p className="reel-phrase" key={tickKey}>
+                {currentTopic || "Add some in Manage"}
+              </p>
+            </section>
+          )}
 
           <p className="sr-only" aria-live="polite">
-            {landedTopic ? `Your topic: ${landedTopic}` : ""}
+            {landedTopic ? `${topicHeading}: ${landedTopic}` : ""}
           </p>
         </div>
 
         {/* Buttons & Settings action row */}
-        <div className="actions">
-          <div
-            className="actions-main"
-            inert={isModalOrTimerOpen ? true : undefined}
-          >
-            <button
-              type="button"
-              className="btn primary"
-              onClick={handleSpin}
-              disabled={isControlsDisabled}
+        {mode === "general" && (
+          <div className="actions">
+            <div
+              className="actions-main"
+              inert={isModalOrTimerOpen ? true : undefined}
             >
-              {isSpinning ? "Spinning…" : landedTopic ? "Spin again" : "Spin"}
-            </button>
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={handleStartTimer}
-              disabled={!landedTopic || isControlsDisabled}
-            >
-              {secondaryActionLabel}
-            </button>
-          </div>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={handleSpin}
+                disabled={isControlsDisabled || topicList.length === 0}
+              >
+                {isSpinning ? "Spinning…" : landedTopic ? "Spin again" : "Spin"}
+              </button>
+              <button
+                type="button"
+                className="btn secondary"
+                onClick={handleStartTimer}
+                disabled={!landedTopic || isControlsDisabled}
+              >
+                {secondaryActionLabel}
+              </button>
+            </div>
 
-          <SettingsModal
-            speechSeconds={speechDuration}
-            researchSeconds={researchDuration}
-            onChangeSpeech={setSpeechDuration}
-            onChangeResearch={setResearchDuration}
-            muted={isMuted}
-            onChangeMuted={setIsMuted}
-            disabled={isControlsDisabled}
-            onOpenChange={setIsSettingsOpen}
-          />
-        </div>
+            <SettingsModal
+              speechSeconds={speechDuration}
+              researchSeconds={researchDuration}
+              onChangeSpeech={setSpeechDuration}
+              onChangeResearch={setResearchDuration}
+              muted={isMuted}
+              onChangeMuted={setIsMuted}
+              disabled={isControlsDisabled}
+              onOpenChange={setIsSettingsOpen}
+            />
+          </div>
+        )}
       </main>
 
       {/* Full-screen immersive timer overlay */}
@@ -1342,7 +1096,7 @@ export default function UnpromptedApp() {
             {landedTopic && <p className="timer-topic">{landedTopic}</p>}
             {isResearchMode && <p className="timer-phase">Researching</p>}
 
-            {isOffTheCuffSpeechArc && (
+            {showSpeechArc && (
               <ol className="speech-stages" aria-label="Speech arc">
                 {SPEECH_STAGES.map((stage, idx) => (
                   <li
