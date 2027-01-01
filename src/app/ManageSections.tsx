@@ -1,7 +1,6 @@
 import React, { useId, useRef, useState } from "react";
 import {
   DEEP_RESEARCH_ID,
-  DEFAULT_SECTIONS,
   getMissingDefaults,
   restoreDefaults,
   sameText,
@@ -281,6 +280,7 @@ export default function ManageSections({
 
       <LoadDefaults sections={sections} onChange={onChange} />
 
+      <div className="manage-grid">
       {sections.map((section) => (
         <section
           key={section.id}
@@ -336,17 +336,10 @@ export default function ManageSections({
           />
         </section>
       ))}
+      </div>
 
       <div className="manage-foot">
         <p className="manage-note">Saved in this browser.</p>
-        {sections !== DEFAULT_SECTIONS && (
-          <ConfirmButton
-            text="Reset to defaults"
-            confirmText="Confirm reset (your changes will be lost)"
-            ariaLabel="Reset to defaults"
-            onConfirm={() => onChange(DEFAULT_SECTIONS)}
-          />
-        )}
       </div>
     </div>
   );

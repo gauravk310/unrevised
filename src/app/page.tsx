@@ -16,7 +16,6 @@ import {
 interface Mode {
   id: string;
   label: string;
-  emoji: string;
   blurb: string;
 }
 
@@ -24,13 +23,11 @@ const MODES: Mode[] = [
   {
     id: "general",
     label: "General",
-    emoji: "🧠",
     blurb: "Minimal prep. Try to think quick on your feet.",
   },
   {
     id: "manage",
     label: "Manage",
-    emoji: "🗂️",
     blurb: "Add or remove sections and topics to make the spin your own.",
   },
 ];
@@ -265,9 +262,6 @@ function ModeSwitcher({
             className={`mode-option ${isActive ? "is-active" : ""}`}
             onClick={() => onChange(mode.id)}
           >
-            <span className="mode-emoji" aria-hidden="true">
-              {mode.emoji}
-            </span>
             <span className="mode-label">{mode.label}</span>
           </button>
         );
