@@ -317,3 +317,31 @@ export function saveCompleted(completed: Set<string>) {
     // Local storage may not be accessible
   }
 }
+
+const SKIP_COMPLETED_KEY = "unprompted:skip-completed";
+
+/** Whether spins leave out completed topics. On unless the user turned it off. */
+export function loadSkipCompleted(): boolean {
+  try {
+    return localStorage.getItem(SKIP_COMPLETED_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+export function saveSkipCompleted(skip: boolean) {
+  try {
+    localStorage.setItem(SKIP_COMPLETED_KEY, String(skip));
+  } catch {
+    // Local storage may not be accessible
+  }
+}
+
+/** The topics a spin can land on. */
+export function getSpinTopics(
+  topics: string[],
+  completed: Set<string>,
+  skipCompleted: boolean
+): string[] {
+  return skipCompleted ? topics.filter((t) => !completed.has(t)) : topics;
+}

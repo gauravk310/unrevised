@@ -7,11 +7,14 @@ import {
   ALL_ID,
   DEEP_RESEARCH_ID,
   DEFAULT_SECTIONS,
+  getSpinTopics,
   getTopics,
   loadCompleted,
   loadSections,
+  loadSkipCompleted,
   saveCompleted,
   saveSections,
+  saveSkipCompleted,
   type Section,
 } from "./sections";
 
@@ -671,6 +674,7 @@ export default function UnrevisedApp() {
   const [sections, setSections] = useState<Section[]>(DEFAULT_SECTIONS);
   const [nicheId, setNicheId] = useState<string>(ALL_ID);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [skipCompleted, setSkipCompleted] = useState<boolean>(true);
 
   const [speechDuration, setSpeechDuration] = useState<number>(60);
   const [researchDuration, setResearchDuration] = useState<number>(600);
@@ -680,6 +684,10 @@ export default function UnrevisedApp() {
   // Topics
   const isDeepResearch = nicheId === DEEP_RESEARCH_ID;
   const topicList = useMemo(() => getTopics(sections, nicheId), [sections, nicheId]);
+  const spinTopics = useMemo(
+    () => getSpinTopics(topicList, completed, skipCompleted),
+    [topicList, completed, skipCompleted]
+  );
 
   const [currentTopic, setCurrentTopic] = useState<string>(topicList[0]);
   const [landedTopic, setLandedTopic] = useState<string | null>(topicList[0]);
@@ -697,14 +705,19 @@ export default function UnrevisedApp() {
 
   // Local storage restoration
   useEffect(() => {
-    const savedSections = loadSections();
-    if (savedSections) {
-      setSections(savedSections);
-      const firstTopic = getTopics(savedSections, ALL_ID)[0];
-      setCurrentTopic(firstTopic ?? "");
-      setLandedTopic(firstTopic ?? null);
-    }
-    setCompleted(loadCompleted());
+    const savedSections = loadSections() ?? DEFAULT_SECTIONS;
+    const savedCompleted = loadCompleted();
+    const savedSkip = loadSkipCompleted();
+    setSections(savedSections);
+    setCompleted(savedCompleted);
+    setSkipCompleted(savedSkip);
+    const firstTopic = getSpinTopics(
+      getTopics(savedSections, ALL_ID),
+      savedCompleted,
+      savedSkip
+    )[0];
+    setCurrentTopic(firstTopic ?? "");
+    setLandedTopic(firstTopic ?? null);
     try {
       const savedSpeech = localStorage.getItem("unprompted:speech");
       if (savedSpeech !== null) {
@@ -776,10 +789,17 @@ export default function UnrevisedApp() {
     setLandedTopic(randomTopic ?? null);
   };
 
+  // Replace the shown topic if it can no longer be spun
+  const syncTopic = (topics: string[]) => {
+    if (!topics.includes(currentTopic)) pickNewRandomTopic(topics);
+  };
+
   const handleNicheChange = (newNicheId: string) => {
     if (isSpinning || timerState !== "idle") return;
     setNicheId(newNicheId);
-    pickNewRandomTopic(getTopics(sections, newNicheId));
+    pickNewRandomTopic(
+      getSpinTopics(getTopics(sections, newNicheId), completed, skipCompleted)
+    );
   };
 
   const handleModeChange = (newModeId: string) => {
@@ -793,8 +813,7 @@ export default function UnrevisedApp() {
     // Fall back to All if the selected section was just removed
     const nextNicheId = next.some((n) => n.id === nicheId) ? nicheId : ALL_ID;
     setNicheId(nextNicheId);
-    const nextTopics = getTopics(next, nextNicheId);
-    if (!nextTopics.includes(currentTopic)) pickNewRandomTopic(nextTopics);
+    syncTopic(getSpinTopics(getTopics(next, nextNicheId), completed, skipCompleted));
   };
 
   const setTopicCompleted = (topic: string, isCompleted: boolean) => {
@@ -803,11 +822,18 @@ export default function UnrevisedApp() {
     else next.delete(topic);
     setCompleted(next);
     saveCompleted(next);
+    syncTopic(getSpinTopics(topicList, next, skipCompleted));
+  };
+
+  const handleSkipCompletedChange = (skip: boolean) => {
+    setSkipCompleted(skip);
+    saveSkipCompleted(skip);
+    syncTopic(getSpinTopics(topicList, completed, skip));
   };
 
   // Spinning logic
   const handleSpin = useCallback(() => {
-    if (isSpinning || timerState !== "idle" || topicList.length === 0) return;
+    if (isSpinning || timerState !== "idle" || spinTopics.length === 0) return;
     initAudioOnUserGesture();
     setIsSpinning(true);
     setLandedTopic(null);
@@ -821,7 +847,7 @@ export default function UnrevisedApp() {
       timeoutRef.current = null;
     }
 
-    const reel = buildReel(topicList, currentTopic);
+    const reel = buildReel(spinTopics, currentTopic);
     const landingTopic = reel[reel.length - 1];
 
     const startTime = performance.now();
@@ -866,7 +892,7 @@ export default function UnrevisedApp() {
 
     animationFrameRef.current = window.requestAnimationFrame(stepFrame);
     timeoutRef.current = window.setTimeout(finishSpin, TOTAL_SPIN_MS + 300);
-  }, [isSpinning, timerState, topicList, currentTopic]);
+  }, [isSpinning, timerState, spinTopics, currentTopic]);
 
   // Timer countdown
   const startTimerCountdown = useCallback(
@@ -984,6 +1010,7 @@ export default function UnrevisedApp() {
   const topicHeading = topicSource ? `Your topic from ${topicSource}` : "Your topic";
 
   const completedCount = topicList.filter((t) => completed.has(t)).length;
+  const isAllCompleted = topicList.length > 0 && spinTopics.length === 0;
   const isLandedCompleted = landedTopic !== null && completed.has(landedTopic);
 
   const secondaryActionLabel =
@@ -1056,6 +1083,8 @@ export default function UnrevisedApp() {
               onChange={handleSectionsChange}
               completed={completed}
               onCompletedChange={setTopicCompleted}
+              skipCompleted={skipCompleted}
+              onSkipCompletedChange={handleSkipCompletedChange}
             />
           ) : (
             <section
@@ -1064,11 +1093,16 @@ export default function UnrevisedApp() {
               }`}
             >
               <p className="reel-eyebrow">
-                {isSpinning ? "Drawing…" : landedTopic ? topicHeading : "No topics yet"}
+                {isSpinning ? "Drawing…" : landedTopic ? topicHeading : isAllCompleted ? "All topics completed" : "No topics yet"}
               </p>
               <p className="reel-phrase" key={tickKey}>
-                {currentTopic || "Add some in Manage"}
+                {currentTopic || (isAllCompleted ? "Well done!" : "Add some in Manage")}
               </p>
+              {isAllCompleted && (
+                <p className="mode-blurb">
+                  To practise them again, turn off “Skip completed topics” in Manage.
+                </p>
+              )}
             </section>
           )}
 
@@ -1088,7 +1122,7 @@ export default function UnrevisedApp() {
                 type="button"
                 className="btn primary"
                 onClick={handleSpin}
-                disabled={isControlsDisabled || topicList.length === 0}
+                disabled={isControlsDisabled || spinTopics.length === 0}
               >
                 {isSpinning ? "Spinning…" : landedTopic ? "Spin again" : "Spin"}
               </button>

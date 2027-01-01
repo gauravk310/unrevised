@@ -784,6 +784,63 @@ body {
   font-size: .9rem;
 }
 
+.manage-switch {
+  cursor: pointer;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1rem;
+  font-size: .95rem;
+  font-weight: 550;
+  display: flex;
+}
+
+.manage-switch small {
+  color: var(--muted);
+  margin-top: .15rem;
+  font-size: .82rem;
+  font-weight: 400;
+  display: block;
+}
+
+.manage-switch input {
+  appearance: none;
+  cursor: pointer;
+  background: #f4e8d62e;
+  border-radius: 999px;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 1.55rem;
+  margin: 0;
+  transition: background .2s;
+  position: relative;
+}
+
+.manage-switch input::before {
+  content: "";
+  background: var(--ink);
+  border-radius: 50%;
+  width: 1.15rem;
+  height: 1.15rem;
+  transition: transform .2s;
+  position: absolute;
+  top: .2rem;
+  left: .2rem;
+}
+
+.manage-switch input:checked {
+  background: var(--accent);
+}
+
+.manage-switch input:checked::before {
+  transform: translateX(1.2rem);
+}
+
+.manage-switch input:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
 .manage-error {
   color: var(--accent-bright);
   margin: .45rem 0 0 1rem;
@@ -815,6 +872,7 @@ body {
   }
 
   .manage > form,
+  .manage > .manage-switch,
   .manage > div:has(.manage-load) {
     width: min(720px, 100%);
     margin-inline: auto;
@@ -826,13 +884,16 @@ body {
 }
 
 .manage-head {
+  flex-wrap: wrap;
   align-items: center;
   gap: .6rem;
   display: flex;
 }
 
 .manage-title {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  min-width: min-content;
+  max-width: 100%;
   font-family: var(--font-display);
   letter-spacing: -.02em;
   margin: 0;

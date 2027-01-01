@@ -234,11 +234,15 @@ export default function ManageSections({
   onChange,
   completed,
   onCompletedChange,
+  skipCompleted,
+  onSkipCompletedChange,
 }: {
   sections: Section[];
   onChange: (next: Section[]) => void;
   completed: Set<string>;
   onCompletedChange: (topic: string, isCompleted: boolean) => void;
+  skipCompleted: boolean;
+  onSkipCompletedChange: (skip: boolean) => void;
 }) {
   const countDone = (section: Section) =>
     section.topics.filter((t) => completed.has(t)).length;
@@ -285,6 +289,23 @@ export default function ManageSections({
         onAdd={addSection}
       />
 
+      <label className="manage-switch">
+        <span>
+          Skip completed topics
+          <small>
+            {skipCompleted
+              ? "Spins leave out topics you've completed."
+              : "Spins can land on completed topics too."}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={skipCompleted}
+          onChange={(e) => onSkipCompletedChange(e.target.checked)}
+        />
+      </label>
+
       <LoadDefaults sections={sections} onChange={onChange} />
 
       <div className="manage-grid">
@@ -303,7 +324,7 @@ export default function ManageSections({
               className="manage-count"
               aria-label={`${countDone(section)} of ${section.topics.length} topics completed`}
             >
-              {countDone(section)}/{section.topics.length} done
+              {countDone(section)}/{section.topics.length}
             </span>
             <ConfirmButton
               text="Remove"
