@@ -186,15 +186,18 @@ function easeOutCubic(t: number): number {
 }
 
 // The topics a spin flashes through, in order; the last one is where it lands.
+// Needs at least two topics, so it can always land on a different one.
 function buildReel(topics: string[], current: string): string[] {
-  const others = topics.filter((t) => t !== current);
-  const pool = others.length > 0 ? others : [...topics];
+  const pool = topics.filter((t) => t !== current);
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
+  // The current topic still flashes by, so two topics alternate
+  pool.push(current);
   const steps = 70 + Math.floor(Math.random() * 40);
-  return Array.from({ length: steps }, (_, i) => pool[i % pool.length]);
+  // Filled from the end: the landing topic is pool[0], never the current one
+  return Array.from({ length: steps }, (_, i) => pool[(steps - 1 - i) % pool.length]);
 }
 
 function getProgressFraction(remaining: number, total: number): number {
@@ -833,7 +836,7 @@ export default function UnrevisedApp() {
 
   // Spinning logic
   const handleSpin = useCallback(() => {
-    if (isSpinning || timerState !== "idle" || spinTopics.length === 0) return;
+    if (isSpinning || timerState !== "idle" || spinTopics.length < 2) return;
     initAudioOnUserGesture();
     setIsSpinning(true);
     setLandedTopic(null);
@@ -1122,9 +1125,15 @@ export default function UnrevisedApp() {
                 type="button"
                 className="btn primary"
                 onClick={handleSpin}
-                disabled={isControlsDisabled || spinTopics.length === 0}
+                disabled={isControlsDisabled || spinTopics.length < 2}
               >
-                {isSpinning ? "Spinning…" : landedTopic ? "Spin again" : "Spin"}
+                {isSpinning
+                  ? "Spinning…"
+                  : spinTopics.length === 1
+                  ? "Only one topic left"
+                  : landedTopic
+                  ? "Spin again"
+                  : "Spin"}
               </button>
               <button
                 type="button"
