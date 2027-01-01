@@ -656,7 +656,7 @@ function SettingsModal({
 }
 
 // Main Page Component
-export default function UnpromptedApp() {
+export default function UnrevisedApp() {
   const [mode, setMode] = useState<string>("general");
   const [sections, setSections] = useState<Section[]>(DEFAULT_SECTIONS);
   const [nicheId, setNicheId] = useState<string>(ALL_ID);
@@ -972,7 +972,7 @@ export default function UnpromptedApp() {
 
       {/* Brand Header */}
       <header className="brand" inert={isModalOrTimerOpen ? true : undefined}>
-        <p className="brand-mark">Unprompted</p>
+        <p className="brand-mark">Unrevised</p>
         <h1 className="brand-line">
           made by{" "}
           <a

@@ -17,23 +17,23 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Unprompted — speaking practice",
+  title: "Unrevised — speaking practice",
   description:
     "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
   icons: {
     icon: "/favicon.svg",
   },
   openGraph: {
-    title: "Unprompted — speaking practice",
+    title: "Unrevised — speaking practice",
     description:
       "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
     url: "https://unprompted.cool/",
-    siteName: "Unprompted",
+    siteName: "Unrevised",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Unprompted — speaking practice",
+    title: "Unrevised — speaking practice",
     description:
       "Spin a thoughtful topic and speak — quick-fire or Deep Research practice for thinking on your feet.",
   },
