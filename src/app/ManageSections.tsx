@@ -232,10 +232,17 @@ function LoadDefaults({
 export default function ManageSections({
   sections,
   onChange,
+  completed,
+  onCompletedChange,
 }: {
   sections: Section[];
   onChange: (next: Section[]) => void;
+  completed: Set<string>;
+  onCompletedChange: (topic: string, isCompleted: boolean) => void;
 }) {
+  const countDone = (section: Section) =>
+    section.topics.filter((t) => completed.has(t)).length;
+
   const setTopics = (id: string, topics: string[]) =>
     onChange(sections.map((s) => (s.id === id ? { ...s, topics } : s)));
 
@@ -262,7 +269,7 @@ export default function ManageSections({
     // Keep keyboard focus in the list once this topic is gone
     const item = e.currentTarget.closest("li");
     const neighbour = item?.nextElementSibling ?? item?.previousElementSibling;
-    neighbour?.querySelector("button")?.focus();
+    neighbour?.querySelector<HTMLElement>(".manage-remove")?.focus();
     setTopics(
       section.id,
       section.topics.filter((t) => t !== topic)
@@ -294,9 +301,9 @@ export default function ManageSections({
             <h2 className="manage-title">{section.label}</h2>
             <span
               className="manage-count"
-              aria-label={`${section.topics.length} topics`}
+              aria-label={`${countDone(section)} of ${section.topics.length} topics completed`}
             >
-              {section.topics.length}
+              {countDone(section)}/{section.topics.length} done
             </span>
             <ConfirmButton
               text="Remove"
@@ -311,8 +318,27 @@ export default function ManageSections({
           {section.topics.length > 0 ? (
             <ul className="manage-topics">
               {section.topics.map((topic) => (
-                <li key={topic} className="manage-topic">
-                  <span>{topic}</span>
+                <li
+                  key={topic}
+                  className={`manage-topic ${completed.has(topic) ? "is-done" : ""}`}
+                >
+                  <button
+                    type="button"
+                    className="manage-toggle"
+                    aria-pressed={completed.has(topic)}
+                    aria-label={`${topic}, completed`}
+                    title={
+                      completed.has(topic)
+                        ? "Mark as not complete"
+                        : "Mark as complete"
+                    }
+                    onClick={() => onCompletedChange(topic, !completed.has(topic))}
+                  >
+                    <span className="manage-check" aria-hidden="true">
+                      {completed.has(topic) ? "✓" : ""}
+                    </span>
+                    {topic}
+                  </button>
                   <button
                     type="button"
                     className="manage-remove"

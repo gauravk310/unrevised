@@ -295,3 +295,25 @@ export function restoreDefaults(
     ...sections.slice(at),
   ];
 }
+
+const COMPLETED_KEY = "unprompted:completed";
+
+/** Topics the user has marked as complete. A topic in two sections counts in both. */
+export function loadCompleted(): Set<string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(COMPLETED_KEY) ?? "[]");
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((t) => typeof t === "string") : []
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveCompleted(completed: Set<string>) {
+  try {
+    localStorage.setItem(COMPLETED_KEY, JSON.stringify([...completed]));
+  } catch {
+    // Local storage may not be accessible
+  }
+}

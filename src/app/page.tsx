@@ -8,7 +8,9 @@ import {
   DEEP_RESEARCH_ID,
   DEFAULT_SECTIONS,
   getTopics,
+  loadCompleted,
   loadSections,
+  saveCompleted,
   saveSections,
   type Section,
 } from "./sections";
@@ -37,7 +39,6 @@ const DEEP_RESEARCH_BLURB =
 
 const ALL_OPTION = { id: ALL_ID, label: "All", emoji: "🎲" };
 
-const SPEECH_STAGES = ["What?", "So what?", "Now what?"];
 const TOTAL_SPIN_MS = 4800;
 
 // Audio Synthesizer
@@ -191,15 +192,6 @@ function buildReel(topics: string[], current: string): string[] {
   }
   const steps = 70 + Math.floor(Math.random() * 40);
   return Array.from({ length: steps }, (_, i) => pool[i % pool.length]);
-}
-
-function getSpeechStageIndex(remaining: number, total: number, isDone: boolean): number {
-  if (isDone || total <= 0) return SPEECH_STAGES.length;
-  const elapsed = total - remaining;
-  const third = total / SPEECH_STAGES.length;
-  if (elapsed >= third * 2) return 3;
-  if (elapsed >= third) return 2;
-  return 1;
 }
 
 function getProgressFraction(remaining: number, total: number): number {
@@ -424,6 +416,30 @@ function NicheSelect({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function SectionProgress({ done, total }: { done: number; total: number }) {
+  return (
+    <div className="section-progress">
+      <div
+        className="section-progress-track"
+        role="progressbar"
+        aria-label="Topics completed"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+        aria-valuetext={`${done} of ${total} completed`}
+      >
+        <div
+          className="section-progress-fill"
+          style={{ width: `${(done / total) * 100}%` }}
+        />
+      </div>
+      <p className="section-progress-text" aria-hidden="true">
+        {done} of {total} completed
+      </p>
     </div>
   );
 }
@@ -654,6 +670,7 @@ export default function UnrevisedApp() {
   const [mode, setMode] = useState<string>("general");
   const [sections, setSections] = useState<Section[]>(DEFAULT_SECTIONS);
   const [nicheId, setNicheId] = useState<string>(ALL_ID);
+  const [completed, setCompleted] = useState<Set<string>>(new Set());
 
   const [speechDuration, setSpeechDuration] = useState<number>(60);
   const [researchDuration, setResearchDuration] = useState<number>(600);
@@ -687,6 +704,7 @@ export default function UnrevisedApp() {
       setCurrentTopic(firstTopic ?? "");
       setLandedTopic(firstTopic ?? null);
     }
+    setCompleted(loadCompleted());
     try {
       const savedSpeech = localStorage.getItem("unprompted:speech");
       if (savedSpeech !== null) {
@@ -777,6 +795,14 @@ export default function UnrevisedApp() {
     setNicheId(nextNicheId);
     const nextTopics = getTopics(next, nextNicheId);
     if (!nextTopics.includes(currentTopic)) pickNewRandomTopic(nextTopics);
+  };
+
+  const setTopicCompleted = (topic: string, isCompleted: boolean) => {
+    const next = new Set(completed);
+    if (isCompleted) next.add(topic);
+    else next.delete(topic);
+    setCompleted(next);
+    saveCompleted(next);
   };
 
   // Spinning logic
@@ -897,6 +923,11 @@ export default function UnrevisedApp() {
     setTimeRemaining(speechDuration);
   }, [stopTimer, speechDuration]);
 
+  const handleMarkComplete = () => {
+    if (landedTopic) setTopicCompleted(landedTopic, true);
+    handleCloseTimer();
+  };
+
   // Global keydown (Escape to close timer modal)
   useEffect(() => {
     if (timerState === "idle") return;
@@ -927,8 +958,6 @@ export default function UnrevisedApp() {
       ? getProgressFraction(timeRemaining, isResearchMode ? researchDuration : speechDuration)
       : 0;
 
-  const currentSpeechStage = getSpeechStageIndex(timeRemaining, speechDuration, timerState === "done");
-  const showSpeechArc = !isDeepResearch && isSpeechOrDone;
 
   const dialogAriaLabel = isResearchMode
     ? "Research timer"
@@ -953,6 +982,9 @@ export default function UnrevisedApp() {
           .join(" & ")
       : "";
   const topicHeading = topicSource ? `Your topic from ${topicSource}` : "Your topic";
+
+  const completedCount = topicList.filter((t) => completed.has(t)).length;
+  const isLandedCompleted = landedTopic !== null && completed.has(landedTopic);
 
   const secondaryActionLabel =
     isDeepResearch
@@ -1013,10 +1045,18 @@ export default function UnrevisedApp() {
                 disabled={isControlsDisabled}
               />
             )}
+            {mode === "general" && topicList.length > 0 && (
+              <SectionProgress done={completedCount} total={topicList.length} />
+            )}
           </div>
 
           {mode === "manage" ? (
-            <ManageSections sections={sections} onChange={handleSectionsChange} />
+            <ManageSections
+              sections={sections}
+              onChange={handleSectionsChange}
+              completed={completed}
+              onCompletedChange={setTopicCompleted}
+            />
           ) : (
             <section
               className={`reel ${isSpinning ? "is-spinning" : ""} ${
@@ -1090,21 +1130,6 @@ export default function UnrevisedApp() {
             {landedTopic && <p className="timer-topic">{landedTopic}</p>}
             {isResearchMode && <p className="timer-phase">Researching</p>}
 
-            {showSpeechArc && (
-              <ol className="speech-stages" aria-label="Speech arc">
-                {SPEECH_STAGES.map((stage, idx) => (
-                  <li
-                    key={stage}
-                    className={`speech-stage ${
-                      idx < currentSpeechStage ? "is-hit" : "is-pending"
-                    }`}
-                  >
-                    <span className="speech-stage-label">{stage}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-
             <div
               className="timer-ring"
               style={{ "--p": progressPercent } as React.CSSProperties}
@@ -1146,9 +1171,19 @@ export default function UnrevisedApp() {
                   I&apos;m ready to speak
                 </button>
               )}
+              {timerState === "done" && (
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={handleMarkComplete}
+                  disabled={isLandedCompleted}
+                >
+                  {isLandedCompleted ? "Completed" : "Mark as complete"}
+                </button>
+              )}
               <button
                 type="button"
-                className="btn ghost"
+                className={`btn ${timerState === "done" ? "secondary" : "ghost"}`}
                 onClick={handleCloseTimer}
                 ref={isSpeechOrDone ? overlayActionButtonRef : undefined}
               >
