@@ -977,10 +977,10 @@ export default function UnpromptedApp() {
           made by{" "}
           <a
             className="brand-link"
-            href="https://www.instagram.com/bitterbuilds/"
+            href="https://www.instagram.com/gaurav7.k/"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="@bitterbuilds on Instagram"
+            aria-label="@gaurav7.k on Instagram"
           >
             <svg
               className="brand-link-icon"
@@ -992,7 +992,7 @@ export default function UnpromptedApp() {
               <circle cx="12" cy="12" r="4.2" />
               <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
             </svg>
-            <span>@bitterbuilds</span>
+            <span>@gaurav7.k</span>
           </a>
         </h1>
       </header>
